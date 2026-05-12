@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GCC Risk Intel Brief #19 (v3) &mdash; 48-Hour Executive Summary</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --navy:     #1A2744;
+    --navy-mid: #2C4A7C;
+    --red:      #C0272D;
+    --amber:    #C96B00;
+    --green:    #1A7A3C;
+    --orange:   #C45500;
+    --grey:     #6B7280;
+    --dark-grey:#374151;
+    --light-bg: #EEF3FA;
+    --rule:     #C5D3E8;
+    --row-alt:  #F8FAFC;
+  }
+
+  body {
+    font-family: 'Inter', Arial, Helvetica, sans-serif;
+    background: #f0f3f8;
+    padding: 0; margin: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    width: 900px;
+    margin: 0 auto;
+    background: #fff;
+    min-height: 100vh;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .banner {
+    background: linear-gradient(135deg, #1A2744 0%, #1e3358 50%, #243d6a 100%);
+    padding: 28px 36px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  .banner::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 300px; height: 100%;
+    background: linear-gradient(135deg, transparent 30%, rgba(122,154,204,0.08) 100%);
+  }
+  .banner-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    position: relative;
+    z-index: 1;
+  }
+  .banner h1 {
+    font-size: 20px;
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .banner h1 span { color: #7A9ACC; font-weight: 400; }
+  .banner-badge {
+    background: rgba(192,39,45,0.92);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 5px 14px;
+    border-radius: 3px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .banner-sub {
+    font-size: 10.5px;
+    color: #9AB8D8;
+    margin-top: 6px;
+    letter-spacing: 0.8px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .ia-strip {
+    background: linear-gradient(90deg, #FEF2F2, #fff5f5);
+    border-top: 3px solid var(--red);
+    border-bottom: 1px solid #f5c2c2;
+    padding: 10px 36px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .ia-strip .ia-tag {
+    background: var(--red);
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    border-radius: 3px;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+  .ia-strip .ia-text {
+    font-size: 10px;
+    color: var(--dark-grey);
+    line-height: 1.5;
+  }
+  .ia-strip .ia-text strong { color: var(--navy); }
+
+  .meta-bar {
+    background: var(--light-bg);
+    padding: 10px 36px;
+    display: flex;
+    gap: 28px;
+    font-size: 10.5px;
+    color: var(--dark-grey);
+    border-bottom: 2px solid var(--rule);
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .meta-bar .label {
+    font-weight: 700;
+    color: var(--navy);
+    margin-right: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .meta-bar .conflict-badge {
+    background: #FDECEA;
+    padding: 2px 10px;
+    border-radius: 3px;
+    font-weight: 700;
+    color: var(--red);
+    border: 1px solid #f5c2c2;
+  }
+
+  .content { padding: 22px 36px 16px; }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--navy);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-bottom: 12px;
+    padding-bottom: 5px;
+    border-bottom: 2.5px solid var(--navy);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section-title .icon { font-size: 13px; }
+
+  /* BALANCE STRIP */
+  .balance-strip {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .balance-card {
+    border-radius: 6px;
+    padding: 12px 16px;
+    border: 1px solid var(--rule);
+  }
+  .balance-card.deteriorating {
+    background: linear-gradient(90deg, #FEF2F2, #fff5f5);
+    border-left: 5px solid var(--red);
+  }
+  .balance-card.stabilising {
+    background: linear-gradient(90deg, #F0FDF4, #f7fef9);
+    border-left: 5px solid var(--green);
+  }
+  .balance-card .bc-label {
+    font-size: 9px; font-weight: 800; letter-spacing: 0.8px;
+    text-transform: uppercase; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .balance-card.deteriorating .bc-label { color: var(--red); }
+  .balance-card.stabilising .bc-label  { color: var(--green); }
+  .balance-card ul { list-style: none; padding: 0; margin: 0; }
+  .balance-card li {
+    font-size: 9.5px; color: var(--dark-grey); line-height: 1.5;
+    padding-left: 12px; position: relative; margin-bottom: 3px;
+  }
+  .balance-card.deteriorating li::before {
+    content: '\25B2'; position: absolute; left: 0;
+    color: var(--red); font-size: 8px; line-height: 1.9;
+  }
+  .balance-card.stabilising li::before {
+    content: '\25CF'; position: absolute; left: 0;
+    color: var(--green); font-size: 8px; line-height: 1.9;
+  }
+  .balance-card li strong { color: var(--navy); font-weight: 700; }
+
+  /* KEY STATS */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .stat-box {
+    background: var(--light-bg);
+    border-radius: 6px;
+    padding: 12px 14px;
+    text-align: center;
+    border: 1px solid var(--rule);
+  }
+  .stat-box .stat-value {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--navy);
+    line-height: 1.1;
+  }
+  .stat-box .stat-value.red   { color: var(--red); }
+  .stat-box .stat-value.amber { color: var(--amber); }
+  .stat-box .stat-value.green { color: var(--green); }
+  .stat-box .stat-label {
+    font-size: 8.5px;
+    color: var(--grey);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 3px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  /* KEY DEVELOPMENTS */
+  .key-developments {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .dev-card {
+    background: #FAFBFD;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    padding: 12px 14px;
+    border-left: 4px solid var(--red);
+  }
+  .dev-card.amber-border { border-left-color: var(--amber); }
+  .dev-card.green-border { border-left-color: var(--green); background: #F7FEF9; }
+  .dev-card.navy-border  { border-left-color: var(--navy); }
+  .dev-card .tag {
+    font-size: 8.5px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .tag-updated  { color: var(--orange); }
+  .tag-new      { color: var(--red); }
+  .tag-positive { color: var(--green); }
+  .dev-card h3 {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+  .dev-card p {
+    font-size: 9.5px;
+    color: var(--dark-grey);
+    line-height: 1.45;
+  }
+  .dev-card p strong { color: var(--navy); }
+
+  /* RISK MATRIX */
+  .risk-section { margin-bottom: 18px; }
+  .risk-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--rule);
+  }
+  .risk-cell {
+    padding: 10px 6px;
+    text-align: center;
+    border-right: 1px solid var(--rule);
+  }
+  .risk-cell:last-child { border-right: none; }
+  .risk-cell.header {
+    background: var(--navy);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 8px 6px;
+  }
+  .risk-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+  .risk-high { background: #FDECEA; color: var(--red); }
+  .risk-med  { background: #FFF3E0; color: var(--amber); }
+  .risk-low  { background: #E8F5E9; color: var(--green); }
+  .risk-cell .sub-detail {
+    font-size: 8px;
+    color: var(--grey);
+    margin-top: 3px;
+    line-height: 1.3;
+  }
+
+  /* WATCH-LIST */
+  .watch-strip {
+    background: linear-gradient(90deg, #EEF3FA, #f5f8fc);
+    border: 1.5px solid var(--rule);
+    border-left: 5px solid var(--navy);
+    border-radius: 5px;
+    padding: 10px 16px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .watch-strip .ws-icon { font-size: 16px; margin-top: 1px; color: var(--navy); }
+  .watch-strip .ws-label {
+    font-size: 9px; font-weight: 800; color: var(--navy);
+    text-transform: uppercase; letter-spacing: 0.8px;
+    margin-bottom: 3px;
+  }
+  .watch-strip .ws-body { font-size: 9.5px; color: var(--dark-grey); line-height: 1.5; }
+  .watch-strip .ws-body strong { color: var(--navy); }
+
+  /* SCENARIOS */
+  .scenario-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .scenario-card {
+    border-radius: 6px;
+    padding: 12px 14px;
+    text-align: center;
+    border: 1px solid var(--rule);
+  }
+  .scenario-card .scenario-pct  { font-size: 24px; font-weight: 900; line-height: 1.1; }
+  .scenario-card .scenario-name { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 3px; }
+  .scenario-card .scenario-detail { font-size: 8.5px; color: var(--dark-grey); margin-top: 4px; line-height: 1.35; text-align: left; }
+  .scenario-red   { background: #FEF2F2; }
+  .scenario-red   .scenario-pct  { color: var(--red); }
+  .scenario-red   .scenario-name { color: var(--red); }
+  .scenario-amber { background: #FFFBEB; }
+  .scenario-amber .scenario-pct  { color: var(--amber); }
+  .scenario-amber .scenario-name { color: var(--amber); }
+  .scenario-green { background: #F0FDF4; }
+  .scenario-green .scenario-pct  { color: var(--green); }
+  .scenario-green .scenario-name { color: var(--green); }
+
+  /* OUTLOOK */
+  .outlook-box {
+    background: linear-gradient(135deg, #1A2744 0%, #243d6a 100%);
+    border-radius: 6px;
+    padding: 16px 20px;
+    color: #fff;
+    margin-bottom: 14px;
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+  .outlook-left { flex: 1; }
+  .outlook-left h3 {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 1px; color: #9AB8D8; margin-bottom: 6px;
+  }
+  .outlook-left p { font-size: 9.5px; line-height: 1.5; color: #d4dff0; }
+  .outlook-left p strong { color: #fff; }
+  .outlook-right { text-align: center; min-width: 110px; padding-top: 4px; }
+  .outlook-right .big-risk   { font-size: 30px; font-weight: 900; letter-spacing: 1px; }
+  .outlook-right .big-risk.red   { color: #f87171; }
+  .outlook-right .big-risk.amber { color: #f59e0b; }
+  .outlook-right .big-label  { font-size: 8.5px; color: #9AB8D8; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; margin-top: 2px; }
+  .trend-arrow { font-size: 16px; margin-right: 4px; vertical-align: middle; }
+
+  /* EMT */
+  .emt-section { margin-bottom: 16px; }
+  .emt-box {
+    background: #FAFBFD;
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .emt-header {
+    background: var(--light-bg);
+    padding: 9px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--rule);
+  }
+  .emt-header-left { display: flex; align-items: center; gap: 8px; }
+  .emt-header-title { font-size: 10.5px; font-weight: 700; color: var(--navy); text-transform: uppercase; letter-spacing: 0.8px; }
+  .emt-updated-badge { font-size: 8.5px; font-weight: 700; color: var(--grey); letter-spacing: 0.6px; text-transform: uppercase; }
+  .emt-body {
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+  }
+  .emt-col-title {
+    font-size: 9.5px; font-weight: 700; color: var(--navy-mid);
+    text-transform: uppercase; letter-spacing: 0.6px;
+    margin-bottom: 7px; padding-bottom: 4px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .emt-bullet {
+    font-size: 9px; color: var(--dark-grey); line-height: 1.5;
+    padding-left: 10px; position: relative; margin-bottom: 4px;
+  }
+  .emt-bullet::before {
+    content: '\2022'; position: absolute; left: 0;
+    color: var(--navy-mid); font-size: 10px; line-height: 1.4;
+  }
+  .emt-bullet.highlight { color: var(--navy); font-weight: 600; }
+  .emt-posture-strip {
+    grid-column: 1 / -1;
+    background: linear-gradient(90deg, #FFF3E0, #fff8f0);
+    border: 1px solid #f5deb3;
+    border-radius: 4px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .emt-posture-label { font-size: 9px; font-weight: 700; color: var(--amber); text-transform: uppercase; letter-spacing: 0.8px; white-space: nowrap; }
+  .emt-posture-text  { font-size: 9.5px; color: var(--dark-grey); font-weight: 600; }
+
+  .footer {
+    padding: 10px 36px;
+    border-top: 2px solid var(--rule);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 8.5px;
+    color: var(--grey);
+    background: #FAFBFD;
+  }
+  .footer .sensitive { font-style: italic; font-weight: 600; }
+  .footer .brand { font-weight: 700; color: var(--navy); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- BANNER -->
+  <div class="banner">
+    <div class="banner-top">
+      <div>
+        <h1>Risk Intelligence Briefing <span>#19 (v3) &mdash; 48H Update</span></h1>
+        <div class="banner-sub">GCC Regional Threat Assessment &middot; Iran&ndash;US / Israel Conflict</div>
+      </div>
+      <div class="banner-badge">Day 74 &mdash; Ceasefire Deteriorating / Hormuz Closed / Lebanon Surge</div>
+    </div>
+  </div>
+
+  <!-- IMMEDIATE ACTION REQUIRED -->
+  <div class="ia-strip">
+    <span class="ia-tag">&#9650;&nbsp; Immediate Action Required</span>
+    <div class="ia-text">
+      <strong>Simultaneous Iranian drone activity over UAE, Kuwait and Qatar on 10 May</strong> &mdash; the broadest pattern of GCC incursions since the 8 April ceasefire. Trump rejected Iran&rsquo;s counter-proposal 10 May; WSJ reports UAE conducting covert strikes inside Iran 11 May. <strong>Recommended posture:</strong> all GCC offices remain WFH; all intra-GCC travel suspended; Project Sparrow daily security calls maintained; site-level risk reviews continue daily; next 24&ndash;72h assessed as highest-probability escalation window since 8 April ceasefire.
+    </div>
+  </div>
+
+  <!-- META BAR -->
+  <div class="meta-bar">
+    <div><span class="label">As Of:</span> 0932L, Tue 12 May 2026</div>
+    <div><span class="label">Period:</span> 0932L 10 May &ndash; 0932L 12 May 2026 (48h)</div>
+    <div class="conflict-badge">Active &mdash; Ceasefire Deteriorating / Lebanon Theatre Escalating</div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- BALANCED SNAPSHOT -->
+    <div class="section-title"><span class="icon">&#9878;</span> Balanced Snapshot &mdash; Last 48 Hours</div>
+    <div class="balance-strip">
+      <div class="balance-card deteriorating">
+        <div class="bc-label">&#9650;&nbsp; Deteriorating Factors</div>
+        <ul>
+          <li><strong>Simultaneous GCC incursions:</strong> UAE engaged 2 drones; Kuwait dealt with several at dawn; cargo ship struck off Mesaieed, Qatar &mdash; all on 10 May.</li>
+          <li><strong>UAE covert strikes (WSJ, 11 May):</strong> Reported shift from defensive to active participation against Iran. [UNCONFIRMED, single-source.]</li>
+          <li><strong>Diplomacy hardened:</strong> Trump rejected Iran counter-proposal 10 May as &lsquo;totally unacceptable&rsquo;; Iranian MP: &lsquo;restraint is over&rsquo;.</li>
+          <li><strong>Lebanon surge:</strong> Hezbollah 105 attack waves on Israel 10 May (most intense day of war); IDF strikes killed 40+ in Lebanon same day.</li>
+          <li><strong>IDF casualty:</strong> Soldier killed by Hezbollah drone 10&ndash;11 May; multiple wounded daily.</li>
+          <li><strong>Markets:</strong> Brent at <strong>$104.50</strong> (+$20 from pre-war); war-risk premiums prohibitive for commercial transit.</li>
+        </ul>
+      </div>
+      <div class="balance-card stabilising">
+        <div class="bc-label">&#9679;&nbsp; Stabilising Factors</div>
+        <ul>
+          <li><strong>First Qatari LNG transit since war (10 May):</strong> Iran granted explicit approval &mdash; narrow confidence-building signal on Hormuz.</li>
+          <li><strong>Mediation active:</strong> Pakistan FM publicly &lsquo;hopeful&rsquo; for breakthrough; Qatar continues parallel channel.</li>
+          <li><strong>4 of 6 GCC states quiet:</strong> No direct strikes on KSA, Bahrain or Oman in 48h window; cumulative casualties unchanged.</li>
+          <li><strong>No UAE casualties from 10 May:</strong> Air defence engaged both drones; no infrastructure damage.</li>
+          <li><strong>Israel&ndash;Lebanon talks scheduled:</strong> Direct talks Washington 14&ndash;15 May; Rubio: deal &lsquo;imminently achievable&rsquo;.</li>
+          <li><strong>No new Iranian fire on Israel:</strong> Operation True Promise IV paused (not concluded) in 48h window.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- KEY STATS -->
+    <div class="section-title"><span class="icon">&#9632;</span> Key Numbers &mdash; 48-Hour Window</div>
+    <div class="stats-bar">
+      <div class="stat-box">
+        <div class="stat-value red">3</div>
+        <div class="stat-label">GCC states with drone<br>activity on 10 May</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value amber">$104.50</div>
+        <div class="stat-label">Brent close, 11 May<br>(+$20 from pre-war)</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value red">105</div>
+        <div class="stat-label">Hezbollah attack waves<br>on Israel, 10 May</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value green">17 / 7</div>
+        <div class="stat-label">Hormuz transits 10 May<br>(7 AIS-suppressed)</div>
+      </div>
+    </div>
+
+    <!-- KEY DEVELOPMENTS -->
+    <div class="section-title"><span class="icon">&#9888;</span> Key Developments &mdash; Day 74 (10&ndash;12 May 2026)</div>
+    <div class="key-developments">
+
+      <div class="dev-card">
+        <div class="tag tag-new">&#9650; NEW &mdash; CRITICAL</div>
+        <h3>Three GCC States Engaged on a Single Day</h3>
+        <p>10 May: UAE air defence engaged <strong>two Iranian drones</strong>; Kuwaiti Army <strong>detected and dealt with several hostile drones at dawn</strong>; a drone <strong>struck a cargo ship in Qatari waters northeast of Mesaieed</strong>, causing a small fire. The GCC Secretary General issued a joint statement condemning &lsquo;egregious Iranian attacks&rsquo; on UAE and Kuwait; Bahrain co-signed. The broadest simultaneous incursion pattern since the 8 April ceasefire; assessed as a deliberate demonstration of Iran&rsquo;s residual strike capability.</p>
+      </div>
+
+      <div class="dev-card">
+        <div class="tag tag-new">&#9650; NEW &mdash; CRITICAL</div>
+        <h3>WSJ: UAE Conducting Covert Strikes Inside Iran</h3>
+        <p>11 May: <strong>Wall Street Journal reported</strong> the UAE is conducting covert military strikes inside Iran. No UAE confirmation or denial. If accurate, this represents a <strong>material shift from defensive posture to active participation</strong> in offensive operations against Iran by a GCC state &mdash; with direct implications for Iranian targeting calculus toward UAE-based assets and personnel. <strong>[UNCONFIRMED &mdash; single-source US reporting.]</strong></p>
+      </div>
+
+      <div class="dev-card amber-border">
+        <div class="tag tag-updated">&#9650; UPDATED &mdash; SIGNIFICANT</div>
+        <h3>Diplomatic Track Hardens &mdash; Iran Rejects, US Rejects</h3>
+        <p>10 May: President Trump <strong>rejected Iran&rsquo;s counter-proposal as &lsquo;totally unacceptable&rsquo;</strong>. Iranian demands: frozen-asset release, sanctions relief, Strait sovereignty, war reparations, Lebanon ceasefire linkage. <strong>Iranian parliament spokesman:</strong> &lsquo;<strong>restraint is over</strong>&rsquo;; any aggression against Iranian vessels will be met with &lsquo;heavy assault&rsquo; on US bases/ships. Pakistan and Qatar continue mediation; Pakistan FM publicly &lsquo;hopeful&rsquo; for breakthrough. Jacobs assesses the diplomatic window has narrowed materially.</p>
+      </div>
+
+      <div class="dev-card">
+        <div class="tag tag-new">&#9650; NEW &mdash; CRITICAL</div>
+        <h3>Lebanon Theatre &mdash; Most Intense Day of the War</h3>
+        <p>10 May: <strong>Hezbollah launched 105 attack waves against Israel</strong> &mdash; the most intense day of the 2026 Lebanon war to date. Israeli strikes killed <strong>40+ in Lebanon</strong> on the same day. 10&ndash;11 May: one <strong>IDF soldier killed by a Hezbollah drone</strong>; multiple wounded. The 17 April Israel&ndash;Lebanon ceasefire continues to be violated daily. Direct talks remain scheduled in Washington 14&ndash;15 May; Rubio publicly stated a deal is &lsquo;imminently achievable&rsquo; but accused Hezbollah of blocking &mdash; not independently corroborated.</p>
+      </div>
+
+      <div class="dev-card green-border">
+        <div class="tag tag-positive">&#9650; POSITIVE &mdash; SIGNIFICANT</div>
+        <h3>First Qatari LNG Transit Since War &mdash; Iranian Approval</h3>
+        <p>10 May: The <strong>first Qatari LNG carrier since the war&rsquo;s start transited the Strait of Hormuz</strong> toward Pakistan with <strong>explicit Iranian approval</strong>. 17 vessels transited the Strait in total on 10 May (7 operating dark/AIS-suppressed). Assessed as a <strong>narrow confidence-building signal</strong> &mdash; not evidence of broader corridor reopening. PM Sheikh Mohammed publicly told Iran&rsquo;s FM that using Hormuz as a &lsquo;pressure card&rsquo; will deepen the crisis. QatarEnergy LNG force majeure remains in place.</p>
+      </div>
+
+      <div class="dev-card amber-border">
+        <div class="tag tag-updated">&#9650; UPDATED &mdash; MONITOR</div>
+        <h3>UAE Coastal Oil Slick &mdash; Kharg Origin</h3>
+        <p>11 May: <strong>Oil slick originating from damage to Iran&rsquo;s Kharg Island facility is drifting toward the UAE coast.</strong> No confirmed shoreline impact yet. Potential implications for <strong>desalination intakes, port operations and beach access</strong> if landfall occurs. MoCCAE and ADNOC advisories being monitored. No Jacobs site-level impact assessment yet completed.</p>
+      </div>
+
+    </div>
+
+    <!-- WATCH-LIST -->
+    <div class="watch-strip">
+      <div class="ws-icon">&#128197;</div>
+      <div>
+        <div class="ws-label">&#9650; Watch-List &mdash; Next 24&ndash;72 Hours</div>
+        <div class="ws-body">
+          <strong>Iranian retaliation against UAE</strong> in response to WSJ-reported covert strikes assessed PROBABLE within the watch window. <strong>Direct US&ndash;Iran naval engagement</strong> in Hormuz remains a credible scenario if Iranian vessels engaged. <strong>14&ndash;15 May Washington Israel&ndash;Lebanon talks</strong> are the principal stabilising pivot; collapse would pull Iran northward. <strong>Onward Qatari LNG transits</strong> would test whether 10 May&rsquo;s gesture extends or was a one-off. <strong>UAE oil slick</strong> trajectory and any shoreline impact to be monitored for site/port operations. Interceptor depletion (UAE/Kuwait ~75%, Bahrain ~87%) unchanged &mdash; reduced redundancy if attacks resume.
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENARIO OUTLOOK -->
+    <div class="section-title"><span class="icon">&#9670;</span> Projected Scenario Outlook &mdash; Day 74+</div>
+    <p style="font-size:9px;color:var(--dark-grey);margin-bottom:10px;line-height:1.4;">Three scenarios weighted to reflect both the deterioration in last 48 hours and the survival of mediation tracks. Major Escalation has gained probability over Brief #19 v1 (8-day baseline).</p>
+    <div class="scenario-bar">
+      <div class="scenario-card scenario-red">
+        <div class="scenario-pct">~40%</div>
+        <div class="scenario-name">Major Escalation</div>
+        <div class="scenario-detail">Triggers: (1) Iranian retaliation against UAE in response to WSJ-reported covert strikes; (2) direct US&ndash;Iran naval exchange in Hormuz; (3) collapse of 14&ndash;15 May Washington Israel&ndash;Lebanon talks. Repeat 10 May-style multi-state GCC drone activity becomes routine. Project Sparrow site decisions move toward non-essential repatriation. All Jacobs GCC locations remain WFH; travel remains suspended.</div>
+      </div>
+      <div class="scenario-card scenario-amber">
+        <div class="scenario-pct">~48%</div>
+        <div class="scenario-name">Contested Stasis</div>
+        <div class="scenario-detail">Central case. Intermittent low-volume Iranian drone activity continues; Lebanon theatre violent but bounded; mediation alive but does not deliver. Qatari LNG transit remains an isolated gesture. Brent oscillates $100&ndash;$115/bbl. UAE WFH posture maintained across all GCC; KSA / Bahrain / Oman unchanged.</div>
+      </div>
+      <div class="scenario-card scenario-green">
+        <div class="scenario-pct">~12%</div>
+        <div class="scenario-name">Diplomatic Pivot</div>
+        <div class="scenario-detail">Pakistan/Qatar mediation produces revised US-Iran framework within 7&ndash;14 days; 14&ndash;15 May Israel&ndash;Lebanon talks yield extension; UAE denies WSJ reporting, de-escalates publicly. Brent retraces below $100/bbl. Selective return-to-office decisions begin in low-risk locations. Probability reduced vs Brief #19 v1 given 48h deterioration.</div>
+      </div>
+    </div>
+
+    <!-- RISK MATRIX -->
+    <div class="risk-section">
+      <div class="section-title"><span class="icon">&#9673;</span> Location Risk Matrix &mdash; Day 74</div>
+      <div class="risk-grid">
+        <div class="risk-cell header">Dubai</div>
+        <div class="risk-cell header">Abu Dhabi</div>
+        <div class="risk-cell header">Saudi Arabia</div>
+        <div class="risk-cell header">Qatar</div>
+        <div class="risk-cell header">Bahrain</div>
+        <div class="risk-cell header">Oman</div>
+
+        <div class="risk-cell">
+          <div class="risk-pill risk-high">HIGH</div>
+          <div class="sub-detail">2 drones engaged 10 May<br>WSJ: UAE strikes Iran<br>Air ops disrupted</div>
+        </div>
+        <div class="risk-cell">
+          <div class="risk-pill risk-high">HIGH</div>
+          <div class="sub-detail">~75% Patriot expended<br>WSJ exposure<br>Retaliation risk rising</div>
+        </div>
+        <div class="risk-cell">
+          <div class="risk-pill risk-med">MED</div>
+          <div class="sub-detail">No strikes 48h<br>~75% Patriot expended<br>Project Sparrow daily</div>
+        </div>
+        <div class="risk-cell">
+          <div class="risk-pill risk-med">MED</div>
+          <div class="sub-detail">Cargo ship hit 10 May<br>First LNG transit<br>Mediator role active</div>
+        </div>
+        <div class="risk-cell">
+          <div class="risk-pill risk-med">MED</div>
+          <div class="sub-detail">No strikes 48h<br>~87% Patriot expended<br>Co-signed 10 May statement</div>
+        </div>
+        <div class="risk-cell">
+          <div class="risk-pill risk-low">LOW</div>
+          <div class="sub-detail">No strikes 48h<br>Mediator role active<br>Maritime approaches risky</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OVERALL OUTLOOK -->
+    <div class="outlook-box">
+      <div class="outlook-left">
+        <h3>&#9670; Overall Outlook &mdash; Next 24&ndash;72 Hours</h3>
+        <p><strong>Ceasefire integrity has measurably deteriorated.</strong> Three independent indicators in the last 48 hours point in the same direction: simultaneous kinetic activity across three GCC states; explicit Iranian threat language; and reported UAE participation in offensive operations. Counter-indicators (Qatari LNG transit, ongoing mediation, 14&ndash;15 May Washington talks) are narrow but not zero. <strong>The 24&ndash;72 hour window is assessed as the highest-probability escalation window since the 8 April ceasefire.</strong></p>
+      </div>
+      <div class="outlook-right">
+        <div class="big-risk red"><span class="trend-arrow">&#9650;</span>HIGH</div>
+        <div class="big-label">Trend: Escalating</div>
+      </div>
+    </div>
+
+    <!-- EMT -->
+    <div class="emt-section">
+      <div class="section-title"><span class="icon">&#9670;</span> EMT &amp; Regional Leadership Actions</div>
+      <div class="emt-box">
+        <div class="emt-header">
+          <div class="emt-header-left">
+            <span class="emt-header-title">Posture &mdash; Last 48 Hours</span>
+          </div>
+          <span class="emt-updated-badge">&#9679; NO CHANGE</span>
+        </div>
+        <div class="emt-body">
+          <div class="emt-posture-strip">
+            <span class="emt-posture-label">&#9650; Approvals Posture</span>
+            <span class="emt-posture-text">All travel to the GCC region remains SUSPENDED until further notice. No exceptions granted in last 48 hours.</span>
+          </div>
+
+          <div>
+            <div class="emt-col-title">Regional Leadership / HSSE&amp;Q</div>
+            <div class="emt-bullet highlight">All GCC offices remain on WFH status.</div>
+            <div class="emt-bullet">Daily security calls with Project Sparrow leadership maintained through reporting period.</div>
+            <div class="emt-bullet">Site-level risk assessments by GS&amp;R, regional HSE leads and project leadership conducted daily.</div>
+            <div class="emt-bullet">Staff advised to shelter in place and align movements with local government guidance.</div>
+            <div class="emt-bullet">Mental health and well-being resources reissued via Regional HR.</div>
+          </div>
+
+          <div>
+            <div class="emt-col-title">Regional EMTs</div>
+            <div class="emt-bullet highlight">All regional EMTs remain stood up.</div>
+            <div class="emt-bullet">Continuous duty cycle on staff-related concerns and business continuity.</div>
+            <div class="emt-bullet">UAE EMT prioritised given 10 May incursions and WSJ reporting.</div>
+            <div class="emt-bullet">Project Sparrow leadership linkage via daily security call.</div>
+          </div>
+
+          <div>
+            <div class="emt-col-title">Programme Implications</div>
+            <div class="emt-bullet highlight">Project Sparrow: within Hezbollah range; site-level reviews continue daily.</div>
+            <div class="emt-bullet">KSA Patriot stocks ~75% expended &mdash; reduced redundancy if attacks resume.</div>
+            <div class="emt-bullet">Any non-essential personnel decisions coordinated with Global Security Director within 48h.</div>
+            <div class="emt-bullet">UAE oil slick: ADNOC / MoCCAE advisories tracked for site/port impact.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="sensitive">SENSITIVE &mdash; FOR INTERNAL JACOBS DISTRIBUTION ONLY</div>
+    <div class="brand">Jacobs EMEA | Geopolitical Risk &amp; Intelligence</div>
+  </div>
+
+</div>
+</body>
+</html>
